@@ -1,1 +1,23 @@
-{"bağlam=Assign": 0.031, "bağlam=AugAssign": -1.185, "bağlam=For": 0.758, "bağlam=If": -0.115, "bağlam=Return": 0.891, "bağlam=While": -0.382, "en şüpheli": 3.524, "kural=aritmetik": -0.064, "kural=atama": 0.248, "kural=başlangıç": -0.193, "kural=bir kaydır": -0.87, "kural=değişken": -2.034, "kural=girinti": 0.698, "kural=koşul ters": -1.407, "kural=mantık": 1.532, "kural=sabit": -0.052, "kural=satır sil": -1.871, "kural=sınır": 1.877, "kural=yer değiştir": 0.264, "kural=yön": 1.872, "şüphe": 0.677}
+{
+ "bağlam=Assign": 0.153,
+ "bağlam=AugAssign": -1.139,
+ "bağlam=For": 0.696,
+ "bağlam=If": -0.189,
+ "bağlam=Return": 0.91,
+ "bağlam=While": -0.431,
+ "en şüpheli": 3.698,
+ "kural=aritmetik": -0.036,
+ "kural=atama": 0.035,
+ "kural=başlangıç": -0.295,
+ "kural=bir kaydır": -0.567,
+ "kural=değişken": -2.028,
+ "kural=girinti": 0.558,
+ "kural=koşul ters": -1.353,
+ "kural=mantık": 1.642,
+ "kural=sabit": -0.162,
+ "kural=satır sil": -1.953,
+ "kural=sınır": 1.948,
+ "kural=yer değiştir": 0.254,
+ "kural=yön": 1.958,
+ "şüphe": 0.786
+}
