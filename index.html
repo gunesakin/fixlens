@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hata Onarıcı</title>
+<style>
+  :root { --zemin:#f4f6f8; --kart:#fff; --yazi:#1b2530; --soluk:#5b6875; --cizgi:#d6dde4; --ana:#1b5fc7;
+          --iyi:#1a7f45; --kotu:#b3261e; --iyi-z:#e3f5ea; --kotu-z:#fbe6e4; --isi:230,120,20; color-scheme:light }
+  @media (prefers-color-scheme:dark) {
+    :root { --zemin:#11161c; --kart:#1a2129; --yazi:#e6ebf0; --soluk:#9aa7b4; --cizgi:#313c47; --ana:#3f7fe0;
+            --iyi:#6fd397; --kotu:#ff9d94; --iyi-z:#173425; --kotu-z:#40211f; color-scheme:dark } }
+  * { box-sizing:border-box }
+  body { margin:0; padding:28px 24px; background:var(--zemin); color:var(--yazi); font:16px/1.5 system-ui,sans-serif }
+  main { max-width:1200px; margin:auto }
+  h1 { margin:0; font-size:26px } h2 { font-size:17px; margin:22px 0 8px } h2:first-child { margin-top:0 }
+  .soluk { color:var(--soluk) }
+  .iki { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin-top:20px; align-items:start }
+  @media (max-width:800px) { .iki { grid-template-columns:minmax(0,1fr) } body { padding:16px } }
+  section { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:20px }
+  label { display:block; font-weight:600; font-size:14px; margin:14px 0 6px } label:first-child { margin-top:0 }
+  select,textarea { width:100%; padding:10px; border:1px solid var(--cizgi); border-radius:7px;
+                    background:var(--kart); color:var(--yazi); font:inherit }
+  textarea,.kod,code { font:14px/1.6 ui-monospace,Consolas,monospace }
+  textarea { resize:vertical; white-space:pre; overflow:auto }
+  button { padding:10px 16px; border:0; border-radius:7px; background:var(--ana); color:#fff; font:600 15px system-ui; cursor:pointer }
+  button:disabled { opacity:.55; cursor:default }
+  #onar { margin-top:16px }
+  button.ikincil { background:none; color:var(--yazi); border:1px solid var(--cizgi); padding:6px 12px; font-size:14px }
+  .kod { border:1px solid var(--cizgi); border-radius:7px; overflow-x:auto }
+  .kod div { display:flex; white-space:pre; min-width:max-content; padding-right:12px }
+  .kod span:first-child { width:44px; padding-right:12px; text-align:right; color:var(--soluk); flex:none; user-select:none }
+  .test { display:flex; gap:8px; margin:4px 0 } .test code { overflow-wrap:anywhere }
+  .iyi { color:var(--iyi) } .kotu { color:var(--kotu) }
+  .eksi { background:var(--kotu-z) } .arti { background:var(--iyi-z) }
+  .oneri { margin-bottom:18px } .oneri p { margin:0 0 6px } .oneri button { margin-top:8px }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hata Onarıcı</h1>
+  <div class="soluk">Hatalı Python fonksiyonunu ve testlerini yaz. Araç şüpheli satırları bulur, küçük düzeltmeler dener
+    ve testleri geçirenleri önerir. Kodun tarayıcından dışarı çıkmaz.</div>
+  <div class="iki">
+    <section>
+      <label for="ornek">Örnek seç</label><select id="ornek" disabled></select>
+      <label for="kod">Hatalı kod</label><textarea id="kod" rows="13" spellcheck="false"></textarea>
+      <label for="testler">Testler (her satıra bir tane)</label><textarea id="testler" rows="7" spellcheck="false"></textarea>
+      <button id="onar" disabled>Hatayı bul</button>
+    </section>
+    <section id="sonuc" aria-live="polite"><div class="soluk">Python tarayıcına yükleniyor, ilk açılış biraz sürebilir…</div></section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const AZAMI_SURE = 60000;
+let isci, sayac, ornekler = [];
+
+function el(tur, sinif, metin) {
+  const e = document.createElement(tur);
+  if (sinif) e.className = sinif;
+  if (metin !== undefined) e.textContent = metin;
+  return e;
+}
+function mesaj(metin, sinif = "soluk") { $("sonuc").replaceChildren(el("div", sinif, metin)); }
+
+function baslat() {
+  isci = new Worker("isci.js");
+  isci.onerror = () => mesaj("Python yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.", "kotu");
+  isci.onmessage = ({ data }) => {
+    if (data.yuklenemedi) return mesaj("Python yüklenemedi: " + data.yuklenemedi, "kotu");
+    $("onar").disabled = false;
+    if (data.sonuc) { clearTimeout(sayac); return goster(data.sonuc); }
+    if (ornekler.length) return;
+    ornekler = data.ornekler;
+    $("ornek").replaceChildren(...ornekler.map((o) => el("option", "", o.ad)));
+    $("ornek").disabled = false;
+    if (!$("kod").value) sec();
+    mesaj("Hazır. \"Hatayı bul\" düğmesine bas.");
+  };
+}
+function sec() {
+  const o = ornekler[$("ornek").selectedIndex];
+  $("kod").value = o.kod;
+  $("testler").value = o.testler;
+}
+function satir(no, metin, sinif) {
+  const d = el("div", sinif);
+  d.append(el("span", "", no), el("span", "", metin || " "));
+  return d;
+}
+function fark(eski, yeni) {   // tek yerde değişiklik: ortak baş ve son atılınca kalan
+  const a = eski.split("\n"), b = yeni.split("\n");
+  let i = 0, j = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const k = el("div", "kod");
+  a.slice(i, a.length - j).forEach((s, n) => k.append(satir("− " + (i + n + 1), s, "eksi")));
+  b.slice(i, b.length - j).forEach((s, n) => k.append(satir("+ " + (i + n + 1), s, "arti")));
+  return k;
+}
+function goster(r) {
+  if (r.hata) return mesaj(r.hata, "kotu");
+  const kod = isci.kod, s = $("sonuc");
+  const kalan = r.testler.filter((t) => !t.gecti).length;
+  s.replaceChildren(el("h2", "", kalan ? `${r.testler.length} testten ${kalan} tanesi kalıyor` : "Bütün testler geçiyor"));
+  for (const t of r.testler) {
+    const d = el("div", "test"), sag = el("div");
+    d.append(el("span", t.gecti ? "iyi" : "kotu", t.gecti ? "✓" : "✗"), sag);
+    sag.append(el("code", "", t.test));
+    if (t.hata) sag.append(el("div", "soluk", t.hata));
+    s.append(d);
+  }
+  if (!kalan) return s.append(el("p", "soluk", "Düzeltilecek bir şey yok. Hata olduğunu düşünüyorsan onu gösteren bir test ekle."));
+  s.append(el("h2", "", r.oneriler.length ? "Öneriler" : "Öneri bulunamadı"));
+  s.append(el("p", "soluk", `${r.aday} olası düzeltmeden ${r.denenen} tanesi denendi.` + (r.oneriler.length
+    ? " Testleri geçmek doğru olmak demek değildir, önce oku." : " Araç yalnızca tek yerdeki küçük hataları düzeltebilir.")));
+  for (const o of r.oneriler) {
+    const d = el("div", "oneri"), dugme = el("button", "ikincil", "Bu düzeltmeyi kullan");
+    dugme.onclick = () => { $("kod").value = o.kod; calistir(); };
+    d.append(el("p", "", "Tür: " + o.kural), fark(kod, o.kod), dugme);
+    s.append(d);
+  }
+  const enb = Math.max(...Object.values(r.puanlar)), k = el("div", "kod");
+  kod.replace(/\n$/, "").split("\n").forEach((m, i) => {
+    const p = r.puanlar[i + 1] || 0, d = satir(i + 1, m);
+    if (p) { d.style.background = `rgba(var(--isi),${(0.5 * (p / enb) ** 2).toFixed(2)})`; d.title = "Şüphe: " + p.toFixed(2); }
+    k.append(d);
+  });
+  s.append(el("h2", "", "Şüpheli satırlar"), el("p", "soluk", "Koyu turuncu satırlar, en çok kalan testlerde çalışanlar."), k);
+}
+function calistir() {
+  isci.kod = $("kod").value;
+  $("onar").disabled = true;
+  mesaj("Düzeltmeler deneniyor…");
+  isci.postMessage({ kod: isci.kod, testler: $("testler").value });
+  sayac = setTimeout(() => { isci.terminate(); baslat(); mesaj("Bir dakikada bitmediği için durduruldu.", "kotu"); }, AZAMI_SURE);
+}
+$("ornek").onchange = sec;
+$("onar").onclick = calistir;
+baslat();
+</script>
+</body>
+</html>

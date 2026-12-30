@@ -110,6 +110,9 @@ def _ifade_degisimleri(d, deyim, adlar):
 def _deyim_degisimleri(s, parametreler):
     if isinstance(s, (ast.If, ast.While)) and not isinstance(s.test, ast.Compare):
         yield "koşul ters", s.test, ast.UnaryOp(ast.Not(), s.test)
+    if isinstance(s, ast.Assign) and isinstance(s.value, ast.Name):
+        for op in (ast.Sub, ast.Add):
+            yield "bir kaydır", s.value, ast.BinOp(s.value, op(), ast.Constant(1))
     if isinstance(s, ast.AugAssign):
         for y in ISLEM.get(type(s.op), []):
             yield "atama", s, _kopya(s, op=y())
