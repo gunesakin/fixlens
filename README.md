@@ -1,9 +1,9 @@
-# KodHekimi
+# FixLens
 
 Testlerinden geçmeyen bir Python fonksiyonundaki hatayı bulup düzeltme öneren araç. Şüpheli satırları puanlar,
 küçük değişiklikler dener ve bütün testleri geçirenleri gösterir. Hazır yapay zekâ modeli veya ek kütüphane kullanmaz.
 
-**Kurmadan dene:** https://gunesakin.github.io/kod-hekimi/
+**Kurmadan dene:** https://gunesakin.github.io/fixlens/
 
 ![İkili aramadaki hata için öneri](gorseller/arayuz.png)
 
